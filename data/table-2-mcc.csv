@@ -1,0 +1,4 @@
+method,parent-cv-mean,parent-cv-sd,parent-delta-cv-mean,parent-delta-cv-sd,delta-holdout-mean,delta-holdout-sd,omicron-holdout-mean,omicron-holdout-sd
+Protein descriptors,0.956,0.109,0.891,0.143,0.775,0.000,0.818,0.018
+Protein embeddings (ProtTrans),0.985,0.059,0.905,0.124,0.775,0.000,0.844,0.066
+VIRFect (This study),0.922,0.139,0.868,0.148,0.788,0.054,1.000,0.000
