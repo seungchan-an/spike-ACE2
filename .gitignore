@@ -2,3 +2,5 @@
 /outputs/
 .venv/
 __pycache__/
+
+/config/trajectory-manifest.csv

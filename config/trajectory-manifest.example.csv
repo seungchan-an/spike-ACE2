@@ -1,0 +1,3 @@
+trajectory,pdb,dcd,frame-step-ps
+reference,../inputs/reference/dry.pdb,../inputs/reference/dry.dcd,50
+comparison,../inputs/comparison/dry.pdb,../inputs/comparison/dry.dcd,50

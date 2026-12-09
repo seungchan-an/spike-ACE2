@@ -1,8 +1,9 @@
 # Spike–ACE2 manuscript figures and tables
 
-This repository contains scripts for rendering manuscript panels from
-precomputed results and a transcription of the reported Table 2 values.
-The scripts invoke no molecular simulations or model fitting.
+This repository separates the descriptive trajectory analysis in `trj.txt`
+into input preparation, calculation and plotting. It also includes scripts
+for summarizing existing model evaluation results and rendering manuscript
+figures and Table 2.
 
 ## Setup
 
@@ -16,7 +17,60 @@ python -m pip install -r requirements.txt
 
 Table 2 requires only the Python standard library.
 
-## Render manuscript outputs
+## Run the trajectory analysis in R
+
+Install R and the Bio3D package. The trajectory scripts were checked with
+R 4.5 and Bio3D 2.4.4.
+
+```sh
+Rscript -e 'install.packages("bio3d", repos = "https://cloud.r-project.org")'
+cp config/trajectory-manifest.example.csv config/trajectory-manifest.csv
+bash scripts/run-trajectory-analysis.sh config/trajectory-manifest.csv outputs/trajectory-analysis
+```
+
+Edit the manifest to list each trajectory and its corresponding dry PDB and
+DCD. Paths are relative to the manifest or absolute. List the reference PDB
+first (the parental structure in the original coordinate PCA) and include
+only the trajectories intended to share the PCA basis. For Figure 3A use
+the parent-clade trajectories. PDB atom order must match its own DCD.
+Use the actual frame sampling interval in ps. The example uses 50 ps.
+
+| Stage | Script | Output |
+| --- | --- | --- |
+| Load and align | `scripts/prepare-trajectories.r` | `aligned-trajectories.rds` |
+| Calculate PCA and RMSD | `scripts/analyze-trajectories.r` | `results/coordinate-pca.csv`, `results/coordinate-pca-variance.csv`, `results/trajectory-rmsd.csv` |
+| Plot in R | `scripts/plot-trajectory-analysis.r` | Figure 3A and RMSD PDFs in `figures/` |
+
+Preparation selects C-alpha atoms from chains A–C, residues 40–1100, as
+in the original R code. It matches atoms by chain, residue number and
+insertion code, then aligns every frame to the reference PDB with
+`bio3d::fit.xyz()`. Each stage can also be run separately.
+
+```sh
+Rscript scripts/prepare-trajectories.r config/trajectory-manifest.csv outputs/aligned-trajectories.rds
+Rscript scripts/analyze-trajectories.r outputs/aligned-trajectories.rds outputs/results
+Rscript scripts/plot-trajectory-analysis.r outputs/results outputs/figures
+```
+
+Analysis pools aligned coordinates with `bio3d::pca.xyz(use.svd = TRUE)`
+and calculates RMSD against the first frame of each aligned trajectory
+with `bio3d::rmsd()`. The first frame is assigned elapsed time 0 ps.
+Frame numbers start at 1. Trajectories may have different frame counts.
+
+## Summarize saved performance results
+
+If per-run MCC values are already available, export one CSV per manuscript
+panel with columns `window,augmentation,mcc`. Keep each evaluation split
+and interface condition in a separate CSV. The R script computes mean MCC
+per grid cell, skipping missing observations, and writes an input for the
+heatmap script.
+
+```sh
+Rscript scripts/summarize-mcc.r inputs/figure-4f-interface-runs.csv outputs/figure-4f-interface.csv
+python scripts/plot-mcc-heatmap.py outputs/figure-4f-interface.csv outputs/figure-4f-interface.pdf
+```
+
+## Render manuscript outputs from CSV
 
 | Manuscript output | Script | Input |
 | --- | --- | --- |
@@ -48,8 +102,14 @@ CSVs go in `inputs/` and generated files go in `outputs/`, both ignored by Git.
 
 ## Coverage
 
-The included data support rendering Table 2 directly. Figure 3A, the MCC
-heatmaps and the RMSD diagnostic require the precomputed CSVs listed above.
-The remaining panels of Figures 1–6 and Table 1 have no renderer in this
-repository. The plots use Matplotlib defaults and may differ from the
-original PowerPoint panels in appearance.
+The included data support rendering Table 2 directly. The R trajectory
+workflow requires the original dry PDB/DCD files. The MCC heatmaps require
+saved per-run or aggregated results. The R and Python renderers export new
+PDFs and do not reproduce the styling of the original PowerPoint panels.
+
+In `trj.txt`, lines 187–229 cover trajectory loading and alignment, lines
+230–340 cover coordinate PCA and RMSD, and lines 738–845 cover performance
+summaries and heatmaps. Earlier MD setup commands, energy feature extraction,
+infectivity model training and prediction, residue importance and mutation
+candidate analysis are outside this repository's execution scope. The
+remaining panels of Figures 1–6 and Table 1 are also outside its coverage.
