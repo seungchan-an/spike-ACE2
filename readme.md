@@ -57,18 +57,44 @@ and calculates RMSD against the first frame of each aligned trajectory
 with `bio3d::rmsd()`. The first frame is assigned elapsed time 0 ps.
 Frame numbers start at 1. Trajectories may have different frame counts.
 
-## Summarize saved performance results
+## Figures 4F, 4G and 5C from saved evaluations
 
-If per-run MCC values are already available, export one CSV per manuscript
-panel with columns `window,augmentation,mcc`. Keep each evaluation split
-and interface condition in a separate CSV. The R script computes mean MCC
-per grid cell, skipping missing observations, and writes an input for the
-heatmap script.
+Use the small evaluation tables `models1_perfs.rds` and `models2_perfs.rds`
+from the original analysis directory. Place copies in `inputs/` or pass the
+absolute paths to the originals. The tables need `compar`, `windows`,
+`iters`, `intras` and `MCC`. The legacy basenames identify saved metric tables.
+The workflow requires R and the Python dependencies above.
 
 ```sh
-Rscript scripts/summarize-mcc.r inputs/figure-4f-interface-runs.csv outputs/figure-4f-interface.csv
-python scripts/plot-mcc-heatmap.py outputs/figure-4f-interface.csv outputs/figure-4f-interface.pdf
+bash scripts/run-saved-evaluation.sh outputs/saved-evaluation inputs/models1_perfs.rds inputs/models2_perfs.rds
 ```
+
+| Panel | Evaluation | Saved `compar` group |
+| --- | --- | --- |
+| Figure 4F | Parent cross-validation | `S_single-S_multiple` |
+| Figure 4G | Parent to Delta hold-out | `S_single-S_multiple-test-Delta` |
+| Figure 5C | Parent and Delta to Omicron hold-out | `S_single-S_multiple-Delta-test-Omicron` |
+
+Each group is exported separately for `intras = FALSE` (interface) and
+`intras = TRUE` (with interchain interactions). The output contains six panel
+candidates. Compare them with the final manuscript to confirm which
+conditions appear in each panel. The source tables supplied to the command
+should represent a single set of saved evaluations. Adding another archive
+would give any overlapping rows extra weight. The separate
+`models3_perfs.rds` archive is therefore omitted from the documented command.
+
+The three stages are available separately:
+
+1. `export-saved-mcc.r` copies `windows`, `iters` and `MCC` into
+   `observations/` as `window`, `augmentation` and `mcc`.
+2. `summarize-mcc.r` takes the arithmetic mean of the available saved MCC
+   values per cell and writes `results/`. A saved row may already represent
+   an average. Each saved row receives equal weight.
+3. `plot-mcc-heatmap.py` renders the summaries under `figures/`.
+
+The manuscript captions specify MCC. The legacy helper selects
+`Balanced.Accuracy` in the supplied `trj.txt`, so the exported MCC panels
+should be checked against the final manuscript panels before release.
 
 ## Render manuscript outputs from CSV
 
@@ -104,7 +130,7 @@ CSVs go in `inputs/` and generated files go in `outputs/`, both ignored by Git.
 
 The included data support rendering Table 2 directly. The R trajectory
 workflow requires the original dry PDB/DCD files. The MCC heatmaps require
-saved per-run or aggregated results. The R and Python renderers export new
+saved evaluation tables or aggregated results. The R and Python renderers export new
 PDFs and do not reproduce the styling of the original PowerPoint panels.
 
 In `trj.txt`, lines 187–229 cover trajectory loading and alignment, lines
