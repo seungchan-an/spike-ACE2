@@ -4,8 +4,6 @@
 - **Figures 4F, 4G and 5C** · MCC heatmaps from saved evaluation summaries.
 - **Table 2** · Benchmark comparison using the values reported in the manuscript.
 
-The repository covers trajectory analysis and selected manuscript outputs. Model training and prediction are outside its scope.
-
 ## Setup
 
 - Use Bash and R. Install Bio3D for trajectory analysis.
